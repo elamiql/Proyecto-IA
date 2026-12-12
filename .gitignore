@@ -13,7 +13,7 @@ __pycache__/
 # Resultados temporales / logs grandes (se mantienen carpetas con .gitkeep)
 results/raw/*.csv
 results/plots/*.png
-models/*.pkl
+results/plots/*.gif
 
 # Archivos del sistema / IDE
 .DS_Store
