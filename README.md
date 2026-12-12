@@ -150,37 +150,7 @@ Ejecutar los experimentos comparativos y generar gráficos en `results/`:
 .\.venv\Scripts\python main.py --controllers coop_astar --scenarios borde_pasillo_estrecho --episodes 1 --render
 ```
 
-## 7. División de Módulos e Integración del Equipo
-
-La infraestructura compartida (`src/env/`, `src/utils/`, `src/evaluation/`, `src/agents/base_controller.py`, `src/agents/greedy_astar.py` y `main.py`) ya está cerrada y funcional. Para evitar conflictos al integrar, no se deben modificar esos archivos ni crear scripts con nombres distintos fuera de la estructura definida: `main.py` detecta e incluye automáticamente cada controlador en las tablas y gráficos apenas su archivo deja de estar vacío y define la clase esperada.
-
-### Módulo 1: Cooperative A\* con Prioridades Fijas (integrado en `main`)
-- **Archivo:** `src/agents/coop_astar.py`
-- **Clase:** `CoopAStarController(BaseWarehouseController)` (`controller_id = "coop_astar"`).
-- Expone también `ReservationTable`, `spacetime_astar`, `find_evasion_target` y `pre_reserve_unmovable_next_step` para ser reutilizados por el módulo de utilidad.
-
-### Módulo 2: Agentes Basados en Utilidad con Prioridades Dinámicas
-- **Rama sugerida:** `parte-utilidad`
-- **Único archivo a implementar:** `src/agents/utility_astar.py` (creado vacío en el repositorio).
-- **Contrato obligatorio:** definir `UtilityAStarController(BaseWarehouseController)` con `controller_id = "utility_astar"` e implementar `reset(self, n_agents: int, scenario_id: str) -> None` y `select_actions(self, snapshot: WarehouseSnapshot) -> List[int]`.
-- **Qué debe incluir:** mapa dinámico de congestión, función de utilidad con los 4 criterios (distancia restante, espera acumulada, congestión en ruta e impacto sobre otros robots), ordenamiento dinámico de prioridades sobre `ReservationTable`, funciones de puntaje (`shelf_scorer`, `goal_scorer`, `return_scorer`) para `TaskAllocator.update_tasks(...)` y maniobra de cesión de paso en pasillos estrechos.
-- **Validación local antes de subir:**
-  ```powershell
-  .\.venv\Scripts\python main.py --controllers coop_astar utility_astar --episodes 3
-  ```
-
-### Módulo 3: Q-Learning Multi-Agente
-- **Rama sugerida:** `parte-qlearning`
-- **Únicos archivos a implementar:** `src/agents/q_learning.py` y `train_qlearning.py` (creados vacíos en el repositorio), guardando el modelo entrenado en `models/qtable.pkl`.
-- **Contrato obligatorio:** definir en `src/agents/q_learning.py` la clase `QLearningController(BaseWarehouseController)` con `controller_id = "q_learning"`, cargando automáticamente `models/qtable.pkl` si existe, e implementar `reset(self, n_agents: int, scenario_id: str) -> None` y `select_actions(self, snapshot: WarehouseSnapshot) -> List[int]`.
-- **Qué debe incluir:** codificación compacta de estado relativo al robot (`encode_state`), tabla Q compartida entre agentes con política epsilon-greedy, moldeo de recompensas durante el entrenamiento (`train_qlearning.py`), exportación de curva de entrenamiento y persistencia en `models/qtable.pkl`.
-- **Validación local antes de subir:**
-  ```powershell
-  .\.venv\Scripts\python train_qlearning.py
-  .\.venv\Scripts\python main.py --controllers coop_astar q_learning --episodes 3
-  ```
-
-## 8. Referencias
+## 7. Referencias
 
 - Christianos, F., Schäfer, L., & Albrecht, S. V. (2020). *Shared Experience Actor-Critic for Multi-Agent Reinforcement Learning*. Advances in Neural Information Processing Systems (NeurIPS). https://github.com/uoe-agents/robotic-warehouse
 - Silver, D. (2005). *Cooperative Pathfinding*. Proceedings of the AAAI Conference on Artificial Intelligence and Interactive Digital Entertainment (AIIDE), 117-122. https://doi.org/10.1609/aiide.v1i1.18726
