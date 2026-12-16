@@ -134,7 +134,33 @@ Entrenar la tabla Q (requerido antes de evaluar el controlador `q_learning`):
 .\.venv\Scripts\python train_qlearning.py
 ```
 
-Ejecutar los experimentos comparativos y generar gráficos en `results/`:
+Entrenar Q-Learning (opcional)
+El repositorio ya incluye una tabla entrenada en results/models/q_table.npy. Si deseas reentrenarla desde cero:
+
+```powershell
+.\.venv\Scripts\python train_qlearning.py --episodes 300 --fresh
+```
+
+Ejecutar experimentos y generar gráficos / GIFs
+Los resultados se guardan en results/raw/ (CSV) y results/plots/ (PNG a 300 DPI y GIFs):
+
+```powershell
+# Benchmark completo (4 controladores x 4 escenarios x 5 semillas) + gráficos 2x2, separados 1x2 y heatmaps
+.\.venv\Scripts\python main.py --episodes 5
+
+# Mismo benchmark completo incluyendo animaciones GIF del primer episodio en los 4 escenarios
+.\.venv\Scripts\python main.py --episodes 5 --save-gif
+
+# Regenerar solo los gráficos comparativos (2x2 y separados 1x2) desde el CSV existente sin volver a simular
+.\.venv\Scripts\python main.py --from-csv
+
+# Probar controladores o escenarios específicos
+.\.venv\Scripts\python main.py --controllers coop_astar utility_astar --scenarios borde_saturacion borde_pasillo_estrecho --episodes 5
+
+# Abrir ventana visual interactiva en vivo de RWARE
+.\.venv\Scripts\python main.py --controllers utility_astar --scenarios borde_pasillo_estrecho --episodes 1 --render
+
+```
 
 ```powershell
 # Correr todos los controladores disponibles en los 4 escenarios

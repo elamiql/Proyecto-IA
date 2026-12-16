@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -34,14 +34,12 @@ ROBOT_PALETTE: List[Tuple[int, int, int]] = [
     (79, 70, 229),
 ]
 
+MetricSpec = Tuple[str, str, Callable[[AggregatedSummary], Tuple[float, float]]]
 
-def plot_comparative_bars(
+
+def _prepare_bar_data(
     summaries: List[AggregatedSummary],
-    output_path: Path,
-) -> Path:
-    """Genera panel 2x2 comparando las 3 metricas oficiales + tiempo de decision."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
+) -> Tuple[List[str], List[Tuple[str, str]], Dict[Tuple[str, str], AggregatedSummary]]:
     scenarios: List[str] = []
     controllers: List[Tuple[str, str]] = []
     lookup: Dict[Tuple[str, str], AggregatedSummary] = {}
@@ -54,14 +52,98 @@ def plot_comparative_bars(
             controllers.append(c_pair)
         lookup[(s.scenario_id, s.controller_id)] = s
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+    return scenarios, controllers, lookup
+
+
+def _draw_metric_subplot(
+    ax: plt.Axes,
+    scenarios: List[str],
+    controllers: List[Tuple[str, str]],
+    lookup: Dict[Tuple[str, str], AggregatedSummary],
+    title: str,
+    ylabel: str,
+    extractor: Callable[[AggregatedSummary], Tuple[float, float]],
+    fontsize_title: int = 12,
+    fontsize_label: int = 10,
+    fontsize_value: int = 8,
+) -> None:
+    x = np.arange(len(scenarios))
+    n_ctrl = max(1, len(controllers))
+    width = min(0.35, 0.8 / n_ctrl)
+    max_top = 1.0
+
+    for idx, (cid, cname) in enumerate(controllers):
+        offset = (idx - (n_ctrl - 1) / 2.0) * width
+        means: List[float] = []
+        stds: List[float] = []
+        for sc in scenarios:
+            item = lookup.get((sc, cid))
+            if item is not None:
+                m, sd = extractor(item)
+            else:
+                m, sd = 0.0, 0.0
+            means.append(m)
+            stds.append(sd)
+            max_top = max(max_top, m + sd)
+
+        color = CONTROLLER_COLORS.get(cid, "#4a5568")
+        bars = ax.bar(
+            x + offset,
+            means,
+            width=width * 0.92,
+            yerr=stds if any(v > 0 for v in stds) else None,
+            capsize=3,
+            label=cname,
+            color=color,
+            alpha=0.92,
+            edgecolor="#1a202c",
+            linewidth=0.6,
+        )
+        for bar, val, sd in zip(bars, means, stds):
+            if val >= 100:
+                label_txt = f"{val:.0f}"
+            elif val >= 10:
+                label_txt = f"{val:.1f}"
+            else:
+                label_txt = f"{val:.2f}" if val < 1.0 and val > 0 else f"{val:.1f}"
+            top_y = val + (sd if sd > 0 else 0.0)
+            ax.annotate(
+                label_txt,
+                xy=(bar.get_x() + bar.get_width() / 2.0, top_y),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=fontsize_value,
+                fontweight="bold",
+            )
+
+    ax.set_ylim(0, max_top * 1.18)
+    ax.set_title(title, fontsize=fontsize_title, fontweight="bold", pad=8)
+    ax.set_ylabel(ylabel, fontsize=fontsize_label)
+    ax.set_xticks(x)
+    ax.set_xticklabels(scenarios, rotation=12, fontsize=fontsize_label)
+    ax.tick_params(axis="y", labelsize=fontsize_label)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+
+
+def plot_comparative_bars(
+    summaries: List[AggregatedSummary],
+    output_path: Path,
+    dpi: int = 300,
+) -> Path:
+    """Genera panel 2x2 comparando las 3 metricas oficiales + tiempo de decision."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    scenarios, controllers, lookup = _prepare_bar_data(summaries)
+
+    fig, axes = plt.subplots(2, 2, figsize=(15, 9.5))
     fig.suptitle(
-        "Comparacion de Estrategias Multi-Agente en RWARE",
-        fontsize=14,
+        "Comparación de Estrategias Multi-Agente en RWARE",
+        fontsize=15,
         fontweight="bold",
     )
 
-    metrics_cfg = [
+    metrics_cfg: List[Tuple[plt.Axes, str, str, Callable[[AggregatedSummary], Tuple[float, float]]]] = [
         (
             axes[0, 0],
             "Total de Entregas por Episodio (Mayor es mejor)",
@@ -82,85 +164,133 @@ def plot_comparative_bars(
         ),
         (
             axes[1, 1],
-            "Tiempo Promedio de Decision (Menor es mas rapido)",
+            "Tiempo Promedio de Decisión (Menor es más rápido)",
             "Milisegundos / paso",
             lambda s: (s.mean_decision_ms, 0.0),
         ),
     ]
 
-    x = np.arange(len(scenarios))
-    n_ctrl = max(1, len(controllers))
-    width = min(0.35, 0.8 / n_ctrl)
-
     for ax, title, ylabel, extractor in metrics_cfg:
-        max_top = 1.0
-        for idx, (cid, cname) in enumerate(controllers):
-            offset = (idx - (n_ctrl - 1) / 2.0) * width
-            means = []
-            stds = []
-            for sc in scenarios:
-                item = lookup.get((sc, cid))
-                if item is not None:
-                    m, sd = extractor(item)
-                else:
-                    m, sd = 0.0, 0.0
-                means.append(m)
-                stds.append(sd)
-                max_top = max(max_top, m + sd)
-
-            color = CONTROLLER_COLORS.get(cid, "#4a5568")
-            bars = ax.bar(
-                x + offset,
-                means,
-                width=width * 0.92,
-                yerr=stds if any(v > 0 for v in stds) else None,
-                capsize=3,
-                label=cname,
-                color=color,
-                alpha=0.9,
-                edgecolor="#1a202c",
-                linewidth=0.6,
-            )
-            for bar, val, sd in zip(bars, means, stds):
-                label_txt = f"{val:.1f}" if val < 100 else f"{val:.0f}"
-                top_y = val + (sd if sd > 0 else 0.0)
-                ax.annotate(
-                    label_txt,
-                    xy=(bar.get_x() + bar.get_width() / 2.0, top_y),
-                    xytext=(0, 3),
-                    textcoords="offset points",
-                    ha="center",
-                    va="bottom",
-                    fontsize=8,
-                    fontweight="bold",
-                )
-
-        ax.set_ylim(0, max_top * 1.16)
-        ax.set_title(title, fontsize=11, fontweight="bold")
-        ax.set_ylabel(ylabel)
-        ax.set_xticks(x)
-        ax.set_xticklabels(scenarios, rotation=12)
-        ax.grid(axis="y", linestyle="--", alpha=0.35)
+        _draw_metric_subplot(
+            ax=ax,
+            scenarios=scenarios,
+            controllers=controllers,
+            lookup=lookup,
+            title=title,
+            ylabel=ylabel,
+            extractor=extractor,
+            fontsize_title=11,
+            fontsize_label=10,
+            fontsize_value=8,
+        )
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(
         handles,
         labels,
         loc="upper center",
-        bbox_to_anchor=(0.5, 0.94),
+        bbox_to_anchor=(0.5, 0.945),
         ncol=min(4, len(controllers)),
         frameon=True,
+        fontsize=10,
     )
     plt.tight_layout(rect=[0, 0, 1, 0.90])
-    fig.savefig(output_path, dpi=160)
+    fig.savefig(output_path, dpi=dpi)
     plt.close(fig)
     return output_path
+
+
+def plot_comparative_split(
+    summaries: List[AggregatedSummary],
+    output_dir: Path,
+    dpi: int = 300,
+) -> List[Path]:
+    """
+    Genera dos paneles 1x2 en alta resolucion pensados para diapositivas:
+    1) comparacion_productividad.png (Entregas + Pasos por entrega)
+    2) comparacion_congestion_costo.png (Detenciones/Bloqueos + Tiempo de decision)
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    scenarios, controllers, lookup = _prepare_bar_data(summaries)
+
+    panels: List[Tuple[str, str, List[MetricSpec]]] = [
+        (
+            "comparacion_productividad.png",
+            "Productividad y Eficiencia de Entrega en RWARE",
+            [
+                (
+                    "Total de Entregas por Episodio (Mayor es mejor)",
+                    "Entregas",
+                    lambda s: (s.mean_deliveries, s.std_deliveries),
+                ),
+                (
+                    "Tiempo Promedio por Entrega (Menor es mejor)",
+                    "Pasos / entrega",
+                    lambda s: (s.mean_delivery_steps, s.std_delivery_steps),
+                ),
+            ],
+        ),
+        (
+            "comparacion_congestion_costo.png",
+            "Congestión, Bloqueos y Costo Computacional en RWARE",
+            [
+                (
+                    "Detenciones y Bloqueos Totales (Menor es mejor)",
+                    "Pasos detenido / bloqueado",
+                    lambda s: (s.mean_stops, s.std_stops),
+                ),
+                (
+                    "Tiempo Promedio de Decisión (Menor es más rápido)",
+                    "Milisegundos / paso",
+                    lambda s: (s.mean_decision_ms, 0.0),
+                ),
+            ],
+        ),
+    ]
+
+    generated: List[Path] = []
+    for filename, suptitle, specs in panels:
+        fig, axes = plt.subplots(1, 2, figsize=(15, 5.8))
+        fig.suptitle(suptitle, fontsize=15, fontweight="bold")
+
+        for ax, (title, ylabel, extractor) in zip(axes, specs):
+            _draw_metric_subplot(
+                ax=ax,
+                scenarios=scenarios,
+                controllers=controllers,
+                lookup=lookup,
+                title=title,
+                ylabel=ylabel,
+                extractor=extractor,
+                fontsize_title=12,
+                fontsize_label=10,
+                fontsize_value=9,
+            )
+
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(
+            handles,
+            labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.915),
+            ncol=min(4, len(controllers)),
+            frameon=True,
+            fontsize=10,
+        )
+        plt.tight_layout(rect=[0, 0, 1, 0.85])
+        out_path = output_dir / filename
+        fig.savefig(out_path, dpi=dpi)
+        plt.close(fig)
+        generated.append(out_path)
+
+    return generated
 
 
 def plot_congestion_heatmaps(
     summaries: List[AggregatedSummary],
     reference_snapshots: Dict[str, WarehouseSnapshot],
     output_dir: Path,
+    dpi: int = 300,
 ) -> List[Path]:
     """Genera un mapa de calor 2D de detenciones/bloqueos por escenario."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -240,7 +370,7 @@ def plot_congestion_heatmaps(
         )
         plt.tight_layout(rect=[0, 0.03, 1, 0.92])
         out_file = output_dir / f"heatmap_{scenario_id}.png"
-        fig.savefig(out_file, dpi=150)
+        fig.savefig(out_file, dpi=dpi)
         plt.close(fig)
         generated.append(out_file)
 
@@ -300,7 +430,11 @@ def render_snapshot_frame(
                     outline=(22, 163, 74),
                     width=2,
                 )
-                draw.text((x0 + cell_px // 2 - 4, y0 + cell_px // 2 - 6), "G", fill=(21, 128, 61))
+                draw.text(
+                    (x0 + cell_px // 2 - 4, y0 + cell_px // 2 - 6),
+                    "G",
+                    fill=(21, 128, 61),
+                )
 
             if snapshot.shelves_grid[y, x] > 0:
                 pad = 5
@@ -327,7 +461,9 @@ def render_snapshot_frame(
 
         # Si el robot lleva una estanteria cargada, dibujar marco exterior de la carga
         if ag.carrying_shelf_id is not None:
-            shelf_col = (245, 158, 11) if ag.carrying_requested_shelf else (56, 189, 248)
+            shelf_col = (
+                (245, 158, 11) if ag.carrying_requested_shelf else (56, 189, 248)
+            )
             draw.rectangle(
                 [x0 + 4, y0 + 4, x0 + cell_px - 4, y0 + cell_px - 4],
                 outline=shelf_col,
