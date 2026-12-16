@@ -1,7 +1,8 @@
-# Dependencias verificadas en Python 3.12 (Windows / Linux / macOS)
+# Dependencias verificadas en Python 3.12 
+
 rware==2.0.0
 gymnasium>=1.0.0
 numpy>=1.26.0
 matplotlib>=3.8.0
-networkx>=3.2
+pillow>=10.0.0
 pyglet<2

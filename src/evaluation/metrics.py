@@ -100,12 +100,10 @@ class EpisodeMetricsTracker:
                 self._agent_cycle_start[aid] = self.steps_run
 
     def finalize(self) -> EpisodeResult:
-        total_agent_steps = float(max(1, self.steps_run * self._n_agents))
-        if self.total_deliveries > 0:
-            # Pasos-robot efectivos por entrega completada (incluye tiempo perdido en bloqueos)
-            avg_deliv = total_agent_steps / float(self.total_deliveries)
+        if self._delivery_durations:
+            avg_deliv = float(np.mean(self._delivery_durations))
         else:
-            avg_deliv = total_agent_steps
+            avg_deliv = float(max(1, self.steps_run))
 
         avg_ms = (
             float(np.mean(self._decision_times_ms))

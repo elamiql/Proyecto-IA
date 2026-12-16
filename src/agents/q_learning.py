@@ -159,7 +159,7 @@ class QLearningController(BaseWarehouseController):
                       f"({table.shape}); se ignora.")
         if not training and not self.table_loaded:
             print("[Q-learning] Sin tabla entrenada: se usa solo la heurística inicial. "
-                  "Ejecuta train_q_learning.py primero.")
+                  "Ejecuta train_qlearning.py primero.")
  
         self._prev: Dict[int, dict] = {}     # última transición pendiente de cada agente
         self._stuck: Dict[int, int] = {}     # pasos consecutivos sin moverse
@@ -310,4 +310,3 @@ class QLearningController(BaseWarehouseController):
             }
  
         return actions
- 
