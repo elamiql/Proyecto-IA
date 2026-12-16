@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -37,8 +36,6 @@ class UtilityWeights:
     w_impact: float = 3.0
     w_carrying_bonus: float = 2.5
     route_congestion_penalty: float = 1.5
-    goal_hysteresis_bonus: float = 2.5
-
 
 def compute_congestion_map(snapshot):
     """Calcula el mapa de congestión según la posición de los agentes y las características del entorno."""
@@ -197,19 +194,14 @@ def assign_tasks(
     snapshot,
     congestion: np.ndarray,
     weights: UtilityWeights,
-    last_goals: Optional[Dict[int, Tuple[int, int]]] = None,
 ):
-    """Asigna las tareas según distancia, congestión e histéresis de meta."""
+    """Asigna las tareas según distancia y congestión"""
 
     def shelf_scorer(agent, shelf, state):
         return target_score(agent, (shelf.x, shelf.y), state, congestion, weights)
 
     def goal_scorer(agent, goal, state):
         score = target_score(agent, goal, state, congestion, weights)
-
-        # Histéresis: bonifica conservar la meta elegida en el paso anterior para evitar oscilaciones
-        if last_goals is not None and last_goals.get(agent.agent_id) == goal:
-            score += weights.goal_hysteresis_bonus
 
         # Penalizar los puntos de entrega asignados a otros agentes
         for task in allocator.tasks.values():
@@ -241,13 +233,11 @@ class UtilityAStarController(BaseWarehouseController):
         self.window_size = window_size
         self.task_allocator = TaskAllocator()
         self.reservations = ReservationTable()
-        self._last_goals: Dict[int, Tuple[int, int]] = {}
 
     def reset(self, n_agents, scenario_id):
         """Reinicia las tareas y las reservas del controlador."""
         self.task_allocator.reset()
         self.reservations.clear()
-        self._last_goals.clear()
 
     def select_actions(self, snapshot):
         """Selecciona las acciones de los agentes según su utilidad y las rutas disponibles."""
@@ -257,16 +247,8 @@ class UtilityAStarController(BaseWarehouseController):
             self.task_allocator,
             snapshot,
             congestion,
-            self.weights,
-            last_goals=self._last_goals,
+            self.weights
         )
-
-        # Actualizar memoria de meta activa para histéresis en el siguiente paso
-        for aid, task in tasks.items():
-            if task.stage == MissionStage.TO_GOAL and task.target_pos is not None:
-                self._last_goals[aid] = task.target_pos
-            else:
-                self._last_goals.pop(aid, None)
 
         priority_order = compute_priority_order(
             snapshot, tasks, congestion, self.weights

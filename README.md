@@ -57,7 +57,7 @@ Todos los controladores implementan la interfaz común `BaseWarehouseController`
 - Resuelve las rutas respetando un orden fijo de prioridad (`0, 1, ..., N-1`).
 
 ### 3.2 Agentes Basados en Utilidad con Prioridades Dinámicas (`src/agents/utility_astar.py`)
-- Construye en cada paso un mapa de congestión a partir de la concentración de robots en pasillos y accesos a metas.
+- Construye en cada paso un mapa de congestión local (radio Manhattan $\le 2$) a partir de la concentración de robots en pasillos y accesos a metas.
 - Evalúa para cada robot una función de utilidad $U_i(t)$ compuesta por cuatro criterios:
   1. Distancia restante hasta su destino actual.
   2. Tiempo acumulado de espera (para evitar inanición en robots retenidos).
@@ -66,13 +66,13 @@ Todos los controladores implementan la interfaz común `BaseWarehouseController`
 - Usa esta utilidad tanto para ordenar dinámicamente quién reserva ruta primero como para penalizar pasillos saturados y repartir mejor la elección de pedidos y metas.
 
 ### 3.3 Q-Learning Multi-Agente (`src/agents/q_learning.py` y `train_qlearning.py`)
-- Recibe la coordenada del objetivo de la etapa activa y controla directamente las cinco acciones primitivas de `RWARE`.
-- Discretiza la observación en un estado relativo compacto desde la perspectiva del robot: condición de carga/descarga sobre el objetivo, dirección y tramo de distancia hacia el destino, estado de carga y ocupación de las cuatro celdas vecinas (libre, obstáculo estático u otro robot).
-- Utiliza una tabla Q compartida entre los agentes con exploración $\epsilon$-greedy y moldeo de recompensas durante el entrenamiento para superar la recompensa dispersa de `RWARE`. Durante la evaluación final el moldeo se desactiva.
+- Recibe la coordenada del objetivo de la etapa activa, aprende una política sobre las cuatro acciones de movimiento (`NOOP`, `FORWARD`, `LEFT`, `RIGHT`) y delega `TOGGLE_LOAD` al gestor de tareas al llegar al objetivo.
+- Discretiza la observación en un estado relativo compacto desde la perspectiva del robot: dirección y tramo de distancia hacia el destino, estado de carga y ocupación de las celdas vecinas (libre, obstáculo estático u otro robot).
+- Utiliza una tabla Q compartida entre los agentes (`1568 × 4` en `results/models/q_table.npy`) con exploración $\epsilon$-greedy y moldeo de recompensas durante el entrenamiento para superar la recompensa dispersa de `RWARE`. Durante la evaluación final el moldeo se desactiva.
 
 ## 4. Escenarios de Prueba, Métricas y Visualizaciones
 
-Los experimentos se ejecutan con las mismas semillas aleatorias y un horizonte de 500 pasos por episodio sobre cuatro configuraciones:
+Los experimentos se ejecutan con las mismas semillas aleatorias (`42, 101, 202, 303, 404`) y un horizonte de 500 pasos por episodio sobre cuatro configuraciones:
 
 | Escenario | Tipo | Configuración | Objetivo de la prueba |
 | :--- | :--- | :--- | :--- |
@@ -83,10 +83,10 @@ Los experimentos se ejecutan con las mismas semillas aleatorias y un horizonte d
 
 ### Métricas registradas y salidas generadas
 1. **Número total de entregas (`total_deliveries`):** pedidos completados por episodio (productividad total).
-2. **Tiempo promedio de entrega (`avg_delivery_steps`):** pasos promedio requeridos por cada entrega completada.
+2. **Tiempo promedio de entrega (`avg_delivery_steps`):** pasos promedio reales requeridos por cada entrega completada.
 3. **Cantidad de detenciones y bloqueos (`total_stops`, desglosado en `wait_noop_steps` y `blocked_moves`):** pasos en espera y avances cancelados por congestión.
 4. **Tiempo de decisión por paso (`avg_decision_ms`):** costo computacional promedio en milisegundos de cada controlador.
-5. **Mapas de calor y animaciones GIF:** el evaluador exporta en `results/plots/` gráficos comparativos de barras, mapas de calor espaciales (`heatmap_<escenario>.png`) mostrando en qué celdas se concentran los bloqueos, y animaciones `.gif` opcionales de los episodios.
+5. **Mapas de calor y animaciones GIF:** el evaluador exporta en `results/plots/` gráficos comparativos de barras (`comparacion_metricas.png`, `comparacion_productividad.png`, `comparacion_congestion_costo.png`), mapas de calor espaciales (`heatmap_<escenario>.png`) mostrando en qué celdas se concentran los bloqueos, y animaciones `.gif` opcionales de los episodios.
 
 ## 5. Estructura del Repositorio
 
@@ -113,10 +113,10 @@ Proyecto/
 │       ├── metrics.py                  # Registro de métricas y matriz espacial de detenciones
 │       ├── runner.py                   # Ejecución multi-semilla y exportación CSV
 │       └── plots.py                    # Gráficos comparativos, heatmaps y renderizado GIF
-├── models/                             # Tabla Q entrenada (qtable.pkl)
 └── results/
+    ├── models/                         # Tabla Q entrenada (q_table.npy)
     ├── raw/                            # Resultados detallados en CSV
-    └── plots/                          # Gráficos PNG, heatmaps y animaciones GIF
+    └── plots/                          # Gráficos PNG (300 DPI), heatmaps y animaciones GIF
 ```
 
 ## 6. Instalación y Uso
@@ -128,21 +128,15 @@ python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 ```
 
-Entrenar la tabla Q (requerido antes de evaluar el controlador `q_learning`):
-
-```powershell
-.\.venv\Scripts\python train_qlearning.py
-```
-
-Entrenar Q-Learning (opcional)
-El repositorio ya incluye una tabla entrenada en results/models/q_table.npy. Si deseas reentrenarla desde cero:
+### Entrenar Q-Learning (opcional)
+El repositorio ya incluye una tabla entrenada en `results/models/q_table.npy`. Si deseas reentrenarla desde cero:
 
 ```powershell
 .\.venv\Scripts\python train_qlearning.py --episodes 300 --fresh
 ```
 
-Ejecutar experimentos y generar gráficos / GIFs
-Los resultados se guardan en results/raw/ (CSV) y results/plots/ (PNG a 300 DPI y GIFs):
+### Ejecutar experimentos y generar gráficos / GIFs
+Los resultados se guardan en `results/raw/` (CSV) y `results/plots/` (PNG a 300 DPI y GIFs):
 
 ```powershell
 # Benchmark completo (4 controladores x 4 escenarios x 5 semillas) + gráficos 2x2, separados 1x2 y heatmaps
@@ -159,21 +153,6 @@ Los resultados se guardan en results/raw/ (CSV) y results/plots/ (PNG a 300 DPI 
 
 # Abrir ventana visual interactiva en vivo de RWARE
 .\.venv\Scripts\python main.py --controllers utility_astar --scenarios borde_pasillo_estrecho --episodes 1 --render
-
-```
-
-```powershell
-# Correr todos los controladores disponibles en los 4 escenarios
-.\.venv\Scripts\python main.py
-
-# Correr controladores o escenarios específicos
-.\.venv\Scripts\python main.py --controllers greedy_astar coop_astar utility_astar --scenarios normal_baja borde_pasillo_estrecho --episodes 5
-
-# Exportar animación GIF de demostración para presentación
-.\.venv\Scripts\python main.py --controllers greedy_astar coop_astar --scenarios borde_pasillo_estrecho --episodes 1 --save-gif
-
-# Abrir ventana visual interactiva de RWARE
-.\.venv\Scripts\python main.py --controllers coop_astar --scenarios borde_pasillo_estrecho --episodes 1 --render
 ```
 
 ## 7. Referencias

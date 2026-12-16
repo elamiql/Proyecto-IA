@@ -1,17 +1,17 @@
 scenario_id,controller_id,controller_name,episodes,mean_deliveries,std_deliveries,mean_delivery_steps,std_delivery_steps,mean_stops,std_stops,mean_wait_noops,mean_blocked_moves,mean_decision_ms
-normal_baja,greedy_astar,A* Individual (Sin Coordinacion),5,12.40,11.00,26.48,4.94,609.20,338.26,0.00,609.20,0.0902
-normal_baja,coop_astar,Cooperative A* (Prioridades Fijas),5,31.00,0.89,31.27,1.08,1.60,1.02,1.60,0.00,0.1498
-normal_baja,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,30.80,0.98,31.34,0.90,0.80,0.75,0.80,0.00,0.3688
-normal_baja,q_learning,Q-learning (tabular),5,14.40,5.71,40.45,10.38,14.00,11.87,12.60,1.40,0.0654
-normal_media,greedy_astar,A* Individual (Sin Coordinacion),5,7.40,1.36,35.73,3.62,1659.00,61.83,0.00,1659.00,0.1427
-normal_media,coop_astar,Cooperative A* (Prioridades Fijas),5,44.60,2.24,42.97,2.02,1.80,0.98,1.80,0.00,0.6466
-normal_media,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,40.80,5.53,43.31,3.05,22.80,40.61,12.80,10.00,2.0005
-normal_media,q_learning,Q-learning (tabular),5,21.00,5.55,73.32,24.46,97.20,38.55,91.20,6.00,0.1218
-borde_saturacion,greedy_astar,A* Individual (Sin Coordinacion),5,7.20,3.66,24.23,7.31,2749.20,107.03,0.00,2749.20,0.1743
-borde_saturacion,coop_astar,Cooperative A* (Prioridades Fijas),5,70.60,37.05,37.48,18.13,719.00,875.44,269.60,449.40,0.4141
-borde_saturacion,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,71.80,31.79,32.15,5.47,507.20,638.40,159.20,348.00,1.6976
-borde_saturacion,q_learning,Q-learning (tabular),5,40.40,6.31,61.14,8.33,179.00,34.78,165.60,13.40,0.1639
-borde_pasillo_estrecho,greedy_astar,A* Individual (Sin Coordinacion),5,5.40,4.76,16.13,4.32,1839.80,105.97,0.00,1839.80,0.1137
-borde_pasillo_estrecho,coop_astar,Cooperative A* (Prioridades Fijas),5,59.60,1.96,31.78,1.18,38.80,35.74,28.20,10.60,0.5805
-borde_pasillo_estrecho,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,38.40,20.28,30.22,3.33,446.80,551.48,153.60,293.20,2.0835
-borde_pasillo_estrecho,q_learning,Q-learning (tabular),5,13.20,3.43,56.66,14.11,124.40,32.12,120.40,4.00,0.1174
+normal_baja,greedy_astar,A* Individual (Sin Coordinacion),5,12.40,11.00,26.48,4.94,609.20,338.26,0.00,609.20,0.0849
+normal_baja,coop_astar,Cooperative A* (Prioridades Fijas),5,31.00,0.89,31.27,1.08,1.60,1.02,1.60,0.00,0.1439
+normal_baja,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,30.80,0.40,31.11,0.38,1.00,0.63,1.00,0.00,0.3622
+normal_baja,q_learning,Q-learning (tabular),5,14.40,5.71,40.45,10.38,14.00,11.87,12.60,1.40,0.0645
+normal_media,greedy_astar,A* Individual (Sin Coordinacion),5,7.40,1.36,35.73,3.62,1659.00,61.83,0.00,1659.00,0.1398
+normal_media,coop_astar,Cooperative A* (Prioridades Fijas),5,44.60,2.24,42.97,2.02,1.80,0.98,1.80,0.00,0.3905
+normal_media,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,37.00,7.69,43.28,2.41,255.60,270.89,113.80,141.80,1.1225
+normal_media,q_learning,Q-learning (tabular),5,21.00,5.55,73.32,24.46,97.20,38.55,91.20,6.00,0.1163
+borde_saturacion,greedy_astar,A* Individual (Sin Coordinacion),5,7.20,3.66,24.23,7.31,2749.20,107.03,0.00,2749.20,0.1728
+borde_saturacion,coop_astar,Cooperative A* (Prioridades Fijas),5,70.60,37.05,37.48,18.13,719.00,875.44,269.60,449.40,0.4104
+borde_saturacion,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,90.00,10.18,32.03,3.09,156.00,137.54,82.40,73.60,1.5189
+borde_saturacion,q_learning,Q-learning (tabular),5,40.40,6.31,61.14,8.33,179.00,34.78,165.60,13.40,0.1622
+borde_pasillo_estrecho,greedy_astar,A* Individual (Sin Coordinacion),5,5.40,4.76,16.13,4.32,1839.80,105.97,0.00,1839.80,0.1135
+borde_pasillo_estrecho,coop_astar,Cooperative A* (Prioridades Fijas),5,59.60,1.96,31.78,1.18,38.80,35.74,28.20,10.60,0.5768
+borde_pasillo_estrecho,utility_astar,Agentes Basados en Utilidad (Prioridades Dinámicas),5,51.20,15.48,33.37,4.39,6.80,5.00,6.80,0.00,2.0505
+borde_pasillo_estrecho,q_learning,Q-learning (tabular),5,13.20,3.43,56.66,14.11,124.40,32.12,120.40,4.00,0.1141
