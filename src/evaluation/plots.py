@@ -152,7 +152,7 @@ def plot_comparative_bars(
         ),
         (
             axes[0, 1],
-            "Tiempo Promedio por Entrega (Menor es mejor)",
+            "Pasos Promedio por Entrega (Menor es mejor)",
             "Pasos / entrega",
             lambda s: (s.mean_delivery_steps, s.std_delivery_steps),
         ),
@@ -224,7 +224,7 @@ def plot_comparative_split(
                     lambda s: (s.mean_deliveries, s.std_deliveries),
                 ),
                 (
-                    "Tiempo Promedio por Entrega (Menor es mejor)",
+                    "Pasos Promedio por Entrega (Menor es mejor)",
                     "Pasos / entrega",
                     lambda s: (s.mean_delivery_steps, s.std_delivery_steps),
                 ),
